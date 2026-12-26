@@ -161,7 +161,7 @@ def run(args, out=sys.stdout):
         raise SystemExit("gemini_agent: no Write() grant in --allowed: the agent could not write its report")
     for w in writes:
         (root / w).mkdir(parents=True, exist_ok=True)
-    note = GEMINI_NOTE.format(root=root, write=writes[0], logcat=LOGCAT if ["adb"] in commands else "",
+    note = GEMINI_NOTE.format(root=root, write=writes[0], logcat=LOGCAT if any(c[:1] == ["adb"] for c in commands) else "",
                               commands="; ".join("`" + " ".join(c) + " ...`" for c in commands) or "none")
     home = Path(tempfile.mkdtemp(prefix="gemini-home-"))
     events_file, signed_in, creds = None, None, home / ".gemini" / "oauth_creds.json"

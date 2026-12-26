@@ -92,7 +92,7 @@ class CodexAgent(unittest.TestCase):
     def test_same_commands_and_files_as_claude(self):
         commands, reads, writes = codex_agent.grants(ALLOWED, ROOT)
         scripts = ROOT / "scripts/android"
-        self.assertEqual(commands, [["adb"], ["python3", str(scripts / "screen.py")], ["python3", str(scripts / "type.py")]])
+        self.assertEqual(commands, [["adb", "shell"], ["adb", "exec-out"], ["adb", "logcat"], ["adb", "devices"], ["python3", str(scripts / "screen.py")], ["python3", str(scripts / "type.py")]])
         self.assertEqual(reads, ["AGENT_BRIEF.md", "briefs", "personas.json", "bug_report.md", "test_account.md"])
         self.assertEqual(writes, ["results"])
 
@@ -141,7 +141,9 @@ class CodexAgent(unittest.TestCase):
         self.assertEqual(sorted(files), ["config.toml", os.path.join("rules", "agent.rules")])
         self.assertFalse(Path(seen["home"]).exists(), "CODEX_HOME is left behind")
         rules = files[os.path.join("rules", "agent.rules")]
-        self.assertIn('prefix_rule(pattern=["adb"], decision="allow")', rules)
+        for sub in ("shell", "exec-out", "logcat", "devices"):
+            self.assertIn(f'prefix_rule(pattern=["adb", "{sub}"], decision="allow")', rules)
+        self.assertNotIn('prefix_rule(pattern=["adb"], decision="allow")', rules)   # no push/pull/install
         self.assertIn(f'prefix_rule(pattern=["python3", "{work}/scripts/android/type.py"], decision="allow")', rules)
         # by its full path: a screen.py the agent writes under results/ never runs outside the sandbox
         self.assertIn(f'prefix_rule(pattern=["python3", "{work}/scripts/android/screen.py"], decision="allow")', rules)
